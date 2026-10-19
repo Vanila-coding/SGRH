@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Mail, Lock, Eye, EyeOff } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, ArrowLeft } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useText } from '../context/TextContext';
 import { useSiteSettings } from '../context/SiteSettingsContext';
@@ -62,13 +62,20 @@ export default function Login() {
       <div className="flex-1 flex items-center justify-center p-4 sm:p-8">
         <div className="w-full max-w-4xl grid md:grid-cols-2 rounded-3xl shadow-2xl overflow-hidden bg-white dark:bg-gray-800">
           <div className="relative overflow-hidden flex flex-col justify-between p-8 sm:p-10 min-h-[220px] md:min-h-[520px] bg-navy">
-            <div className="relative z-10 flex items-center gap-2">
+            <div className="relative z-10 flex items-center justify-between gap-2">
               <img
                 src={logoConnexion}
                 alt={traduire('Université de Mahajanga')}
-                className={logoConnexionEstSvg ? 'h-8 w-8 object-contain brightness-0 invert' : 'h-8 w-8 rounded-md bg-white object-contain p-0.5'}
+                className={logoConnexionEstSvg ? 'h-20 w-20 object-contain brightness-0 invert' : 'h-20 w-20 rounded-md bg-white object-contain p-1.5'}
                 onError={(e) => { e.currentTarget.style.display = 'none'; }}
               />
+              <Link
+                to="/"
+                className="inline-flex items-center gap-1 text-xs font-medium text-white/70 hover:text-white transition"
+              >
+                <ArrowLeft size={14} />
+                {traduire("Retour à l'accueil")}
+              </Link>
             </div>
 
             <div className="relative z-10 text-white">

@@ -29,7 +29,7 @@ export function Field({ label, value }) {
 
 export function Card({ icon: Icon, title, action, children }) {
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-800 sm:p-6">
+    <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-800 sm:p-6">
       <div className="mb-5 flex items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 text-sm font-bold text-navy dark:text-gold">
           <Icon size={18} aria-hidden="true" /> {title}
@@ -125,7 +125,7 @@ export function SyntheseDossier({ personnel, situations, contrats, timeline, sol
 
   // Synthèse : état de carrière, congé restant, durée de contrat restante.
   return (
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3" data-testid="synthese-dossier">
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3" data-testid="synthese-dossier">
         <Card icon={TrendingUp} title={traduire('État de carrière')} action={<Link to={liens.carriere} className="text-xs font-medium text-navy underline dark:text-gold">{traduire('Détail')}</Link>}>
           <div className="space-y-4">
             <Field icon={ShieldCheck} label={traduire('Statut')} value={personnel.corps} />

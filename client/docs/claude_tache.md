@@ -770,6 +770,14 @@ Incident maîtrisé : un script de test a cliqué le bouton « Générer la déc
 - **Lint** : `npx eslint` propre sur tous les fichiers touchés (contextes séparés `.js`/`.jsx` comme ailleurs dans le projet, pour `react-refresh/only-export-components`).
 - **Non commité à la fin de cette passe** : en attente de confirmation explicite avant commit/push.
 
+## Bilan 2026-10-19 — corrections UI (fiche personnel, en-tête public, connexion)
+
+- **Bug responsive corrigé sur « Voir la fiche » / « Mon dossier »** (`DossierBlocs.jsx`) : la rangée de cartes (État de carrière / Congés / Contrat) passait brutalement de 1 à 3 colonnes (`lg:grid-cols-3`, à 1024px) — exactement la largeur où la barre latérale de la fiche RH devient aussi fixe (320px), ce qui écrasait les 3 cartes sur le pire espace disponible. Les cartes n'avaient en plus pas de `min-w-0`, donc leur contenu le plus long (ex. une date d'échéance) forçait le débordement de la grille au lieu de se rétrécir. Corrigé par `min-w-0` sur `Card` + une étape intermédiaire à 2 colonnes (`sm:grid-cols-2 xl:grid-cols-3` au lieu de `lg:grid-cols-3`).
+- **En-tête public fixe** (`PublicHeader.jsx`) : `sticky top-0 z-40`, reste visible au défilement sur les 5 pages publiques qui le partagent. Logo agrandi de 32px à 44px (`h-8` → `h-11`), seul endroit où il apparaît sur la page d'accueil.
+- **Page de connexion** (`Login.jsx`) : lien « ← Retour à l'accueil » ajouté dans le panneau bleu, à côté du logo. Logo de connexion agrandi en deux passes (32px → 56px → 80px, sur demande explicite).
+- **Lint** : propre sur les 3 fichiers touchés.
+- **Non lié au code** : travail important en parallèle sur `docs/memoire/` (mémoire de fin d'études, restructuration en 2 parties/4 chapitres, insertion de 22 captures d'écran réelles via comptes jetables supprimés après coup, nettoyage des tournures IA) — toujours volontairement hors suivi Git.
+
 ## 🎯 Les 10 prochaines tâches prioritaires
 
 Si tu veux simplement savoir **quoi attaquer maintenant**, je mettrais :

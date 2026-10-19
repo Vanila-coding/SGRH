@@ -44,13 +44,13 @@ export default function PublicHeader() {
           </button>
         </div>
       )}
-      <header className="border-b border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900">
+      <header className="sticky top-0 z-40 border-b border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900">
         <div className="mx-auto max-w-[1600px] px-4 sm:px-8 py-3 flex items-center justify-between gap-4">
           <Link to="/" className="flex items-center gap-2.5 shrink-0">
             <img
               src={logo}
               alt={traduire(nomInstitution)}
-              className={logoEstSvg ? 'h-8 w-8 object-contain' : 'h-8 w-8 rounded-md object-contain'}
+              className={logoEstSvg ? 'h-11 w-11 object-contain' : 'h-11 w-11 rounded-md object-contain'}
               onError={(e) => { e.currentTarget.style.display = 'none'; }}
             />
             <span className="font-semibold text-navy dark:text-gold text-sm sm:text-base">

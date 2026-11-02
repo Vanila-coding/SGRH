@@ -778,6 +778,15 @@ Incident maîtrisé : un script de test a cliqué le bouton « Générer la déc
 - **Lint** : propre sur les 3 fichiers touchés.
 - **Non lié au code** : travail important en parallèle sur `docs/memoire/` (mémoire de fin d'études, restructuration en 2 parties/4 chapitres, insertion de 22 captures d'écran réelles via comptes jetables supprimés après coup, nettoyage des tournures IA) — toujours volontairement hors suivi Git.
 
+## Bilan 2026-11-02 — calendrier du tableau de bord Admin RH interactif
+
+- **Dates cliquables** (`Calendar.jsx`, auparavant `MiniCalendar` figé sur le mois courant, recevait les demandes en prop depuis `Dashboard.jsx`) : un clic sur un jour marqué d'un point (congé approuvé ou demande en attente) ouvre une fenêtre listant les personnes concernées ce jour-là, avec statut, type de congé, dates et durée en jours.
+- **Navigation mois/année** : flèches précédent/suivant, clic sur le libellé du mois pour revenir à aujourd'hui. Le composant gère maintenant lui-même son état `{année, mois}` et appelle `getCalendarDemandes` à chaque changement — `Dashboard.jsx` ne lui passe plus de données en prop, juste `<MiniCalendar />` sans argument.
+- **Recherche par nom ou matricule** et **bascule liste/carte** (`ViewToggle`/`useVueListe`, même composant que les ~20 autres listes de l'app) dans la fenêtre de détail d'un jour.
+- **Backend** (`congeRepository.js`, `findForMonth`) : la requête du calendrier renvoie désormais aussi `type_conge`, `nombre_jours` (calculé en SQL) et `matricule` — absents avant, nécessaires à l'affichage détaillé et à la recherche.
+- **Vérifié en navigateur réel** (comptes jetables `*cal*_9999@example.test`, supprimés après coup) : clic sur un jour avec demande réelle en attente, navigation sur 3 mois en arrière puis retour à aujourd'hui, recherche sans résultat puis avec résultat, bascule liste/carte.
+- **Lint** : propre sur les 3 fichiers touchés. Serveur backend redémarré deux fois en cours de route pour appliquer les changements SQL (pas de rechargement à chaud côté serveur).
+
 ## 🎯 Les 10 prochaines tâches prioritaires
 
 Si tu veux simplement savoir **quoi attaquer maintenant**, je mettrais :

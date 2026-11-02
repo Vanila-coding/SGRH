@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getAdminDashboardStats } from '../../services/statsApi';
-import { getRecentDemandes, getCalendarDemandes } from '../../services/congeApi';
+import { getRecentDemandes } from '../../services/congeApi';
 import { getEcheancesProches } from '../../services/carriereApi';
 import MiniCalendar from '../../components/Calendar';
 import PageHeader from '../../components/PageHeader';
@@ -40,22 +40,18 @@ function SectionTitle({ children }) {
 export default function Dashboard() {
   const [stats, setStats] = useState(null);
   const [recent, setRecent] = useState([]);
-  const [calendarDemandes, setCalendarDemandes] = useState([]);
   const [echeances, setEcheances] = useState([]);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    const now = new Date();
     Promise.all([
       getAdminDashboardStats(),
       getRecentDemandes(),
-      getCalendarDemandes(now.getFullYear(), now.getMonth() + 1),
       getEcheancesProches(),
     ])
-      .then(([s, r, c, e]) => {
+      .then(([s, r, e]) => {
         setStats(s);
         setRecent(r);
-        setCalendarDemandes(c);
         setEcheances(e);
       })
       .catch((err) => setError(err.message));
@@ -125,7 +121,7 @@ export default function Dashboard() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <MiniCalendar demandes={calendarDemandes} />
+        <MiniCalendar />
 
         <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-5">
           <h3 className="font-semibold text-navy dark:text-gold mb-3">{traduire('Dernières demandes')}</h3>

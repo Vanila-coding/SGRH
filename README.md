@@ -344,7 +344,7 @@ Les réponses sont JSON, sauf l'export Excel et le téléchargement de documents
 | Méthode | URL | Accès | Objectif |
 | --- | --- | --- | --- |
 | POST / GET | `/api/conges`, `/api/conges/me` | `create_conge` / `view_mes_conges` | Crée et liste ses congés. |
-| GET | `/api/conges/pending`, `/recent`, `/calendar` | `view_conges_admin` | Pilotage RH des congés. |
+| GET | `/api/conges/pending`, `/recent`, `/calendar` | `view_conges_admin` | Pilotage RH des congés. `/calendar` alimente le mini-calendrier du tableau de bord Admin RH (`Calendar.jsx`) : navigation mois/année, jours marqués pour congé approuvé/en attente, et clic sur un jour pour voir la liste des personnes concernées (nom, statut, type, durée), avec recherche par nom/matricule et bascule liste/carte. |
 | GET | `/api/conges/solde` | `view_mes_conges` | Solde disponible, droits de l'année, reliquat, jours posés (calculés par le backend). |
 | GET | `/api/conges/pending-equipe` | Authentifié (validateur) | Demandes de son équipe en attente d'avis. |
 | POST | `/api/conges/:id/review-intermediaire` | Validateur assigné | Avis intermédiaire du chef de service (un refus restitue les jours). |

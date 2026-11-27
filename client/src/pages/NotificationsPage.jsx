@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { getMyNotifications, markNotificationAsRead, markAllNotificationsAsRead } from '../services/notificationApi';
+import { getMyNotifications, markNotificationAsRead, markAllNotificationsAsRead, deleteAllNotifications } from '../services/notificationApi';
 import PageHeader from '../components/PageHeader';
 import { SkeletonCard } from '../components/ui/Skeleton';
+import { ConfirmDialog } from '../components/ui';
 import ViewToggle from '../components/ui/ViewToggle';
 import useVueListe, { classeConteneur } from '../hooks/useVueListe';
 import { traduire } from '../i18n';
@@ -17,6 +18,8 @@ export default function NotificationsPage() {
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('toutes'); // 'toutes' | 'non_lues' | 'lues'
+  const [showDeleteAll, setShowDeleteAll] = useState(false);
+  const [deletingAll, setDeletingAll] = useState(false);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -33,6 +36,17 @@ export default function NotificationsPage() {
   async function handleMarkAllRead() {
     await markAllNotificationsAsRead();
     setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
+  }
+
+  async function handleDeleteAll() {
+    setDeletingAll(true);
+    try {
+      await deleteAllNotifications();
+      setNotifications([]);
+      setShowDeleteAll(false);
+    } finally {
+      setDeletingAll(false);
+    }
   }
 
   async function handleGoTo(n) {
@@ -68,12 +82,31 @@ export default function NotificationsPage() {
             </button>
           ))}
         </div>
-        {unreadCount > 0 && (
-          <button onClick={handleMarkAllRead} className="text-sm text-navy dark:text-gold font-medium underline">
-            {traduire('Tout marquer comme lu')}
-          </button>
-        )}
+        <div className="flex items-center gap-3">
+          {unreadCount > 0 && (
+            <button onClick={handleMarkAllRead} className="text-sm text-navy dark:text-gold font-medium underline">
+              {traduire('Tout marquer comme lu')}
+            </button>
+          )}
+          {notifications.length > 0 && (
+            <button onClick={() => setShowDeleteAll(true)} className="text-sm text-status-rejected font-medium underline">
+              {traduire('Supprimer toutes les notifications')}
+            </button>
+          )}
+        </div>
       </div>
+
+      <ConfirmDialog
+        open={showDeleteAll}
+        title={traduire('Supprimer toutes les notifications ?')}
+        message={traduire('Toutes vos notifications seront supprimées définitivement. Cette action est irréversible.')}
+        confirmLabel={traduire('Supprimer')}
+        cancelLabel={traduire('Annuler')}
+        danger
+        loading={deletingAll}
+        onConfirm={handleDeleteAll}
+        onCancel={() => setShowDeleteAll(false)}
+      />
 
       {!loading && filtered.length === 0 && (
         <p className="text-gray-400 text-sm">{traduire('Aucune notification ici.')}</p>

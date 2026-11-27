@@ -1,6 +1,9 @@
 const personnelRepository = require('../repositories/personnelRepository');
 const activityLogRepository = require('../repositories/activityLogRepository');
 const organisationRepository = require('../repositories/organisationRepository');
+const categorieRepository = require('../repositories/categorieRepository');
+const fosikaVisibiliteService = require('./fosikaVisibiliteService');
+const { frontendUrl } = require('../utils/frontendUrl');
 const { sendRegistrationLinkEmail } = require('../config/mailer');
 const corbeilleRepository = require('../repositories/corbeilleRepository');
 const grilleIndiciaireService = require('./grilleIndiciaireService');
@@ -14,6 +17,7 @@ async function createPersonnel(data, createdBy) {
 
   const roles = Array.isArray(data.roles) && data.roles.length > 0 ? data.roles : (data.role ? [data.role] : []);
   if (roles.length === 0) throw new Error('Au moins un rôle (PE ou PAT) est requis');
+  if (roles.length > 1) throw new Error('Un personnel ne peut pas être à la fois PE et PAT');
 
   // Un PE n'est jamais secrétaire : la désignation n'est acceptée que pour un agent PAT.
   if (data.secretariatRole && !roles.includes('PAT')) {
@@ -21,6 +25,14 @@ async function createPersonnel(data, createdBy) {
   }
   if (data.secretariatRole && !['SECRETAIRE_PE', 'SECRETAIRE_PAT'].includes(data.secretariatRole)) {
     throw new Error('Catégorie de secrétariat invalide');
+  }
+
+  // Catégorie professionnelle imposée pour les PE (CAT8), quoi qu'ait envoyé le
+  // formulaire : ce n'est pas une préférence RH mais une règle de classification.
+  let categorieId = data.categorieId;
+  if (roles.includes('PE')) {
+    const cat8 = await categorieRepository.findByCode('CAT8');
+    categorieId = cat8 ? cat8.id : categorieId;
   }
 
   // Situation réglementaire choisie dans le formulaire : comme à la modification, l'indice
@@ -41,7 +53,7 @@ async function createPersonnel(data, createdBy) {
   }
 
   const personnel = await personnelRepository.create({
-    ...data, ...situation, role: roles[0], secretariatRole: data.secretariatRole || null,
+    ...data, ...situation, role: roles[0], secretariatRole: data.secretariatRole || null, categorieId,
   });
   await personnelRepository.setRoles(personnel.id, roles);
   if (roles.includes('PE') && data.peInfos) {
@@ -117,6 +129,7 @@ async function updatePersonnel(id, data, updatedBy) {
   // Rôles PE/PAT et informations PE optionnels dans cette mise à jour : absents,
   // le rôle et les infos PE existants restent inchangés (comportement historique).
   if (Array.isArray(data.roles)) {
+    if (data.roles.length > 1) throw new Error('Un personnel ne peut pas être à la fois PE et PAT');
     const roles = await personnelRepository.setRoles(id, data.roles);
     if (roles.includes('PE') && data.peInfos) {
       await personnelRepository.upsertPeInfos(id, data.peInfos);
@@ -133,7 +146,9 @@ async function updatePersonnel(id, data, updatedBy) {
 }
 
 async function listPersonnel() {
-  return personnelRepository.listAll();
+  const liste = await personnelRepository.listAll();
+  if (!(await fosikaVisibiliteService.estCoupee())) return liste;
+  return liste.filter((p) => !fosikaVisibiliteService.estPeReelMasque((p.roles || []).includes('PE'), p.email));
 }
 
 async function listWithoutAccount() {
@@ -147,7 +162,7 @@ async function sendRegistrationLink(personnelId, sentBy) {
   const alreadyLinked = await personnelRepository.isLinkedToUser(personnel.id);
   if (alreadyLinked) throw new Error('Cette personne a déjà un compte');
 
-  const registerLink = `${process.env.FRONTEND_URL}/register?email=${encodeURIComponent(personnel.email)}`;
+  const registerLink = `${frontendUrl()}/register?email=${encodeURIComponent(personnel.email)}`;
   await sendRegistrationLinkEmail(personnel.email, registerLink);
 
   await activityLogRepository.create(sentBy, 'lien_inscription_envoye', `Lien d'inscription envoyé à ${personnel.email} (matricule ${personnel.matricule})`);
@@ -292,4 +307,24 @@ async function updateMesInfos(userId, nouvellesInfos) {
   return misAJour;
 }
 
-module.exports = { createPersonnel, updatePersonnel, listPersonnel, listWithoutAccount, sendRegistrationLink, importFromRows, updateMesInfos };
+// Nettoyage en masse d'une liste PE ou PAT : supprime toutes les fiches de ce rôle
+// (compte, congés, carrière, diplômes, situations administratives, contrats,
+// documents...), récupérable en un clic depuis la corbeille (voir corbeilleRepository).
+async function nettoyerListe(rolePersonnel, supprimePar) {
+  if (!ROLES_VALIDES.includes(rolePersonnel)) throw new Error('Rôle invalide');
+
+  const archive = await corbeilleRepository.archiveAndDeletePersonnelMasse(rolePersonnel, supprimePar);
+  const count = archive ? (archive.donnees.personnel || []).length : 0;
+
+  await activityLogRepository.create(
+    supprimePar, 'personnel_nettoyage_masse',
+    `Liste ${rolePersonnel} nettoyée (${count} fiche${count > 1 ? 's' : ''} archivée${count > 1 ? 's' : ''} dans la corbeille)`
+  );
+
+  return { count };
+}
+
+module.exports = {
+  createPersonnel, updatePersonnel, listPersonnel, listWithoutAccount, sendRegistrationLink, importFromRows, updateMesInfos,
+  nettoyerListe,
+};

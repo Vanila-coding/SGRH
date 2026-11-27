@@ -2,7 +2,6 @@ const fs = require('fs/promises');
 const path = require('path');
 const crypto = require('crypto');
 const congeService = require('../services/congeService');
-const congeRepository = require('../repositories/congeRepository');
 const congeOuvertureService = require('../services/congeOuvertureService');
 const { sendUploadedFile } = require('../utils/secureFileServing');
 const { isAllowedFile } = require('../utils/fileSignature');
@@ -87,7 +86,7 @@ async function ouverture(req, res) {
 }
 
 async function sansDecision(req, res) {
-  return res.status(200).json({ conges: await congeRepository.findApprouveesSansDecision() });
+  return res.status(200).json({ conges: await congeService.getApprouveesSansDecision() });
 }
 
 async function pending(req, res) {

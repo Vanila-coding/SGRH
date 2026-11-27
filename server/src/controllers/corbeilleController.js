@@ -18,6 +18,8 @@ async function restore(req, res) {
       if (!restored) {
         return res.status(400).json({ message: 'Restauration impossible : un compte avec ce même id, email ou fiche personnel existe déjà' });
       }
+    } else if (item.type_element === 'personnel_masse') {
+      restored = await corbeilleRepository.restorePersonnelMasse(item.donnees);
     } else {
       return res.status(400).json({ message: `Type d'élément non pris en charge pour la restauration : ${item.type_element}` });
     }

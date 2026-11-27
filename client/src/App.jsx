@@ -168,7 +168,7 @@ function App() {
                   </ProtectedRoute>
                 } />
                 <Route path="/admin/personnel/etablissements" element={
-                  <ProtectedRoute allowedRoles={ADMIN_OR_SUPERADMIN} permission="manage_etablissements">
+                  <ProtectedRoute allowedRoles={['SUPERADMIN']} permission="manage_etablissements">
                     <AppShell title={traduire('Établissements')} subtitle={traduire('Gestion des Ressources Humaines')}><Etablissements /></AppShell>
                   </ProtectedRoute>
                 } />
@@ -178,7 +178,7 @@ function App() {
                   </ProtectedRoute>
                 } />
                 <Route path="/admin/organisation" element={
-                  <ProtectedRoute allowedRoles={ADMIN_OR_SUPERADMIN} permission="manage_organisation">
+                  <ProtectedRoute allowedRoles={['SUPERADMIN']} permission="manage_organisation">
                     <AppShell title={traduire('Directions & services')} subtitle={traduire('Gestion des Ressources Humaines')}><OrganisationRH /></AppShell>
                   </ProtectedRoute>
                 } />

@@ -1,6 +1,7 @@
 require('dns').setDefaultResultOrder('ipv4first');
 require('dotenv').config();
 const nodemailer = require('nodemailer');
+const { frontendUrl } = require('../utils/frontendUrl');
 
 const transporter = nodemailer.createTransport({
   service: 'gmail',
@@ -40,7 +41,7 @@ async function sendAccountConfirmedEmail(toEmail) {
     html: `
       <p>Bonjour,</p>
       <p>Votre compte sur la plateforme de gestion RH de l'Université de Mahajanga a été confirmé par l'administration.</p>
-      <p>Vous pouvez maintenant vous connecter : <a href="${process.env.FRONTEND_URL}/login">${process.env.FRONTEND_URL}/login</a></p>
+      <p>Vous pouvez maintenant vous connecter : <a href="${frontendUrl()}/login">${frontendUrl()}/login</a></p>
     `,
   });
 }
@@ -53,7 +54,7 @@ async function sendAccountRestoredEmail(toEmail) {
     html: `
       <p>Bonjour,</p>
       <p>Votre compte sur la plateforme de gestion RH de l'Université de Mahajanga, précédemment supprimé, vient d'être restauré par l'administration.</p>
-      <p>Vous pouvez à nouveau vous connecter : <a href="${process.env.FRONTEND_URL}/login">${process.env.FRONTEND_URL}/login</a></p>
+      <p>Vous pouvez à nouveau vous connecter : <a href="${frontendUrl()}/login">${frontendUrl()}/login</a></p>
       <p>Si vous ne vous attendiez pas à ce message, contactez l'administration RH.</p>
     `,
   });

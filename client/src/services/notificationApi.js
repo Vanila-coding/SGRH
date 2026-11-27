@@ -43,3 +43,13 @@ export async function markAllNotificationsAsRead() {
   if (!res.ok) throw new Error(traduire(data.message || 'Échec'));
   return data;
 }
+
+export async function deleteAllNotifications() {
+  const res = await fetch(`${API_URL}/notifications/me`, {
+    method: 'DELETE',
+    headers: authHeaders(),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(traduire(data.message || 'Échec de la suppression'));
+  return data;
+}

@@ -40,4 +40,9 @@ async function markAllRead(req, res) {
   return res.status(200).json({ message: 'Notifications marquées comme lues', count });
 }
 
-module.exports = { send, myNotifications, markRead, markAllRead };
+async function deleteAll(req, res) {
+  const count = await notificationService.deleteAllMyNotifications(req.user.id);
+  return res.status(200).json({ message: 'Notifications supprimées', count });
+}
+
+module.exports = { send, myNotifications, markRead, markAllRead, deleteAll };

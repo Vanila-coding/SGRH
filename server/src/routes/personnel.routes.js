@@ -28,6 +28,7 @@ router.get('/import/modele', requireAuth, requirePermission('create_personnel'),
 router.post('/import', requireAuth, requirePermission('create_personnel'), upload.single('file'), personnelController.importExcel);
 router.get('/', requireAuth, requirePermission('view_personnel'), personnelController.list);
 router.get('/sans-compte', requireAuth, requirePermission('send_registration_link'), personnelController.listWithoutAccount);
+router.delete('/nettoyer/:role', requireAuth, requirePermission('nettoyer_personnel'), personnelController.nettoyer);
 // Déclarée après les routes GET fixes (/me, /mon-equipe, /export, /sans-compte) : sinon ":id" les capterait.
 router.get('/:id/dossier.pdf', requireAuth, requirePermission('view_personnel'), personnelController.dossierPdf);
 router.get('/:id', requireAuth, requirePermission('view_personnel'), personnelController.getOne);

@@ -7,6 +7,7 @@
 const crypto = require('crypto');
 const QRCode = require('qrcode');
 const congeRepository = require('../repositories/congeRepository');
+const { frontendUrl } = require('../utils/frontendUrl');
 
 class VerificationError extends Error {
   constructor(message, status = 404) {
@@ -47,7 +48,7 @@ function lireToken(token) {
 }
 
 async function genererQrAvis(congeId) {
-  const url = `${process.env.FRONTEND_URL || ''}/verification/${creerToken(congeId)}`;
+  const url = `${frontendUrl()}/verification/${creerToken(congeId)}`;
   const dataUrl = await QRCode.toDataURL(url, { margin: 1, width: 220, errorCorrectionLevel: 'M' });
   return { url, dataUrl };
 }

@@ -5,6 +5,7 @@ const personnelRepository = require('../repositories/personnelRepository');
 const activityLogRepository = require('../repositories/activityLogRepository');
 const { generateToken } = require('../utils/token');
 const { sendInvitationEmail, sendAccountConfirmedEmail } = require('../config/mailer');
+const { frontendUrl } = require('../utils/frontendUrl');
 
 async function inviteUser(email, role, fonction, matricule, sentBy) {
   const existing = await invitationRepository.findPendingByEmail(email);
@@ -15,7 +16,7 @@ async function inviteUser(email, role, fonction, matricule, sentBy) {
 
   const invitation = await invitationRepository.create({ email, role, fonction, matricule, token, sentBy, expiresAt });
 
-  const invitationLink = `${process.env.FRONTEND_URL}/creer-compte?token=${token}`;
+  const invitationLink = `${frontendUrl()}/creer-compte?token=${token}`;
   await sendInvitationEmail(email, invitationLink);
 
   await activityLogRepository.create(sentBy, 'invitation_envoyee', `Invitation envoyée à ${email} (${role})`);

@@ -1,13 +1,13 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Building2, ChevronDown, ChevronUp, Info, Pencil, Search, UserPlus, Wrench } from 'lucide-react';
-import { listPersonnel } from '../../services/personnelApi';
+import { Building2, ChevronDown, ChevronUp, Info, Pencil, Search, Trash2, UserPlus, Wrench } from 'lucide-react';
+import { listPersonnel, nettoyerListePersonnel } from '../../services/personnelApi';
 import ImportExportPersonnel from '../../components/personnel/ImportExportPersonnel';
 import { getFonctionHistory } from '../../services/userApi';
 import AjouterEmployeModal from '../../components/AjouterEmployeModal';
 import PageHeader from '../../components/PageHeader';
 import { usePermissions } from '../../context/PermissionContext';
-import { SkeletonTable } from '../../components/ui';
+import { SkeletonTable, ConfirmDialog } from '../../components/ui';
 import SelectMenu from '../../components/ui/SelectMenu';
 import { PersonnelAvatar, StatusPill, TableFooter } from '../../components/personnel/PersonnelTableParts';
 import ViewToggle from '../../components/ui/ViewToggle';
@@ -43,6 +43,8 @@ export default function Personnel() {
   const [expandedId, setExpandedId] = useState(null);
   const [history, setHistory] = useState([]);
   const [showAddModal, setShowAddModal] = useState(false);
+  const [showNettoyerModal, setShowNettoyerModal] = useState(false);
+  const [nettoyage, setNettoyage] = useState(false);
 
   const [search, setSearch] = useState('');
   const [filterFonction, setFilterFonction] = useState('');
@@ -74,6 +76,17 @@ export default function Personnel() {
       .then(setPersonnelBrut)
       .finally(() => setLoading(false));
   }, []);
+
+  async function confirmerNettoyage() {
+    setNettoyage(true);
+    try {
+      await nettoyerListePersonnel('PAT');
+      setShowNettoyerModal(false);
+      await load();
+    } finally {
+      setNettoyage(false);
+    }
+  }
 
   async function toggleExpand(person) {
     if (expandedId === person.id) { setExpandedId(null); return; }
@@ -169,6 +182,16 @@ export default function Personnel() {
           </Link>
         ) : <span />}
         <div className="flex gap-2">
+        {can('nettoyer_personnel') && (
+          <button
+            onClick={() => setShowNettoyerModal(true)}
+            title={traduire('Nettoyer toute la liste PAT (récupérable depuis la Corbeille)')}
+            className="flex items-center gap-2 rounded-md border border-red-200 text-red-600 px-4 py-2 text-sm font-medium hover:bg-red-50 dark:border-red-800 dark:text-red-400 dark:hover:bg-red-900/20"
+          >
+            <Trash2 size={16} />
+            {traduire('Nettoyer la liste')}
+          </button>
+        )}
         <button
           onClick={() => setShowAddModal(true)}
           className="flex items-center gap-2 bg-navy text-white rounded-md px-4 py-2 text-sm font-medium hover:opacity-90"
@@ -386,6 +409,18 @@ export default function Personnel() {
           onSuccess={() => { setShowAddModal(false); load(); }}
         />
       )}
+
+      <ConfirmDialog
+        open={showNettoyerModal}
+        title={traduire('Nettoyer toute la liste PAT ?')}
+        message={traduire('Toutes les fiches administratives et techniques seront supprimées (comptes, congés, carrière, diplômes, contrats, documents compris). Cette action reste récupérable en un clic depuis la Corbeille (menu Superadmin), tant que la corbeille n\'est pas vidée.')}
+        confirmLabel={traduire('Nettoyer')}
+        cancelLabel={traduire('Annuler')}
+        danger
+        loading={nettoyage}
+        onConfirm={confirmerNettoyage}
+        onCancel={() => setShowNettoyerModal(false)}
+      />
     </div>
   );
 }

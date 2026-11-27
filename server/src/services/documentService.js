@@ -7,6 +7,14 @@ const activityLogRepository = require('../repositories/activityLogRepository');
 const { categorieMetier, categorieVerifiee, estSecretaire } = require('../utils/categorieSecretariat');
 const congeDocumentsService = require('./congeDocumentsService');
 const pool = require('../config/db');
+const fosikaVisibiliteService = require('./fosikaVisibiliteService');
+
+// Masque les demandes concernant un PE réel (pas un compte de démo) quand la liaison
+// FOSIKA est coupée — voir fosikaVisibiliteService.
+async function masquerPeReels(demandes) {
+  if (!(await fosikaVisibiliteService.estCoupee())) return demandes;
+  return demandes.filter((d) => !fosikaVisibiliteService.estPeReelMasque(d.role === 'PE' || d.requester_role === 'PE', d.email));
+}
 
 // Types qu'un agent peut demander, et types que la RH peut générer (la décision
 // d'octroi est établie à partir d'un congé approuvé, jamais demandée par l'agent).
@@ -91,7 +99,7 @@ async function demanderDocument(userId, typeDocument, motif) {
 // Un secrétaire ne voit pas ses propres demandes (séparation des tâches).
 async function getDemandesEnAttenteSecretariat(secretaireRole, secretaireUserId) {
   const exclure = estSecretaire(secretaireRole) ? secretaireUserId : null;
-  return demandeDocumentRepository.findPendingForSecretariat(categorieVerifiee(secretaireRole), exclure);
+  return masquerPeReels(await demandeDocumentRepository.findPendingForSecretariat(categorieVerifiee(secretaireRole), exclure));
 }
 
 async function reviewDemandeSecretariat(demandeId, decision, secretaireUserId, secretaireRole, avis) {
@@ -153,7 +161,7 @@ async function getMesDemandesDocuments(userId) {
 }
 
 async function getDemandesEnAttente() {
-  return demandeDocumentRepository.findPending();
+  return masquerPeReels(await demandeDocumentRepository.findPending());
 }
 
 async function traiterDemande(demandeId, donnees, traitePar) {

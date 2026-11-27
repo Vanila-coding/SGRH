@@ -15,6 +15,13 @@ const FONCTIONS_PAR_ROLE = {
 };
 const CORPS_OPTIONS = ['EFA', 'ELD', 'Fonctionnaire'];
 const TYPES_CONTRAT = ['CDI', 'CDD', 'Vacataire', 'Stagiaire'];
+const DIPLOMES_PE = ['Master', 'Doctorat', 'HDR', 'Agrégation'];
+const TITRES_PE = ['Enseignant simple', 'Docteur', 'Professeur', 'Professeur titulaire'];
+// Grades statutaires des enseignants-chercheurs à Madagascar (Loi n° 95-023 modifiée
+// par la loi n° 2003-008, et Loi n° 2021-005 portant statut des enseignants-chercheurs
+// qui ajoute le grade honorifique de Professeur Émérite).
+const GRADES_PE = ['Assistant', 'Maître de Conférences', 'Professeur', 'Professeur Émérite'];
+const CODE_CATEGORIE_PE = 'CAT8';
 
 const empty = {
   matricule: '', nom: '', prenom: '', email: '', roles: ['PE'], fonction: '',
@@ -59,15 +66,25 @@ export default function AjouterEmployeModal({ onClose, onSuccess }) {
     setForm((prev) => ({ ...prev, [field]: value }));
   }
 
-  function toggleRole(role) {
-    setForm((prev) => {
-      const has = prev.roles.includes(role);
-      const roles = has ? prev.roles.filter((r) => r !== role) : [...prev.roles, role];
-      // Un PE n'est jamais secrétaire : si PAT est décoché, la désignation retombe.
-      const secretariatRole = roles.includes('PAT') ? prev.secretariatRole : '';
-      return { ...prev, roles, fonction: '', secretariatRole };
-    });
+  // Un PE ne peut pas être aussi PAT (et inversement) : le rôle est exclusif, pas cumulable.
+  function selectRole(role) {
+    setForm((prev) => ({
+      ...prev, roles: [role], fonction: '',
+      secretariatRole: role === 'PAT' ? prev.secretariatRole : '',
+      poste: role === 'PE' ? '' : prev.poste,
+      service: role === 'PE' ? '' : prev.service,
+      direction: role === 'PE' ? '' : prev.direction,
+    }));
+    if (role === 'PE') setSelectedDirectionId('');
   }
+
+  // Catégorie professionnelle imposée pour les PE : CAT8, dérivée à l'affichage et à
+  // l'envoi plutôt que stockée dans `form`, pour ne jamais dépendre de l'ordre de
+  // chargement entre le rôle choisi et la liste des catégories (voir aussi la
+  // contrainte équivalente côté serveur, qui l'impose de toute façon en dernier ressort).
+  const categorieIdEffective = form.roles.includes('PE')
+    ? (categories.find((c) => c.code === CODE_CATEGORIE_PE)?.id ?? form.categorieId)
+    : form.categorieId;
 
   function handleDirectionChange(e) {
     const id = e.target.value;
@@ -112,7 +129,7 @@ export default function AjouterEmployeModal({ onClose, onSuccess }) {
       : undefined;
     try {
       await createPersonnel({
-        ...rest, categorieId: form.categorieId || null, peInfos,
+        ...rest, categorieId: categorieIdEffective || null, peInfos,
         classe: classe || null, echelon: echelon || null, indice: indice || null, resolveFromGrille,
       });
       setStatus('success');
@@ -165,11 +182,11 @@ export default function AjouterEmployeModal({ onClose, onSuccess }) {
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{traduire('Rôle(s) *')}</label>
             <div className="flex items-center gap-4 h-[42px]">
               <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300 cursor-pointer">
-                <input type="checkbox" checked={form.roles.includes('PE')} onChange={() => toggleRole('PE')} className="w-4 h-4 accent-navy" />
+                <input type="radio" name="role" checked={form.roles.includes('PE')} onChange={() => selectRole('PE')} className="w-4 h-4 accent-navy" />
                 {traduire('PE')}
               </label>
               <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300 cursor-pointer">
-                <input type="checkbox" checked={form.roles.includes('PAT')} onChange={() => toggleRole('PAT')} className="w-4 h-4 accent-navy" />
+                <input type="radio" name="role" checked={form.roles.includes('PAT')} onChange={() => selectRole('PAT')} className="w-4 h-4 accent-navy" />
                 {traduire('PAT')}
               </label>
             </div>
@@ -223,30 +240,47 @@ export default function AjouterEmployeModal({ onClose, onSuccess }) {
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{traduire('Grade')}</label>
-            <input
-              type="text" value={form.grade}
-              onChange={(e) => update('grade', e.target.value)}
-              className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-navy"
-            />
+            {form.roles.includes('PE') ? (
+              <SelectMenu
+                value={form.grade}
+                onChange={(e) => update('grade', e.target.value)}
+                className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-navy"
+              >
+                <option value="">--</option>
+                {GRADES_PE.map((g) => <option key={g} value={g}>{g}</option>)}
+              </SelectMenu>
+            ) : (
+              <input
+                type="text" value={form.grade}
+                onChange={(e) => update('grade', e.target.value)}
+                className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-navy"
+              />
+            )}
           </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{traduire('Poste')}</label>
-            <input
-              type="text" value={form.poste}
-              onChange={(e) => update('poste', e.target.value)}
-              className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-navy"
-            />
-          </div>
+          {form.roles.includes('PAT') && (
+            <div>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{traduire('Poste')}</label>
+              <input
+                type="text" value={form.poste}
+                onChange={(e) => update('poste', e.target.value)}
+                className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-navy"
+              />
+            </div>
+          )}
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{traduire('Catégorie professionnelle')}</label>
             <SelectMenu
-              value={form.categorieId}
+              value={categorieIdEffective}
               onChange={(e) => update('categorieId', e.target.value)}
-              className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-navy"
+              disabled={form.roles.includes('PE')}
+              className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-navy disabled:bg-gray-100 dark:disabled:bg-gray-800 disabled:cursor-not-allowed"
             >
               <option value="">--</option>
               {categories.map((c) => <option key={c.id} value={c.id}>{c.code} — {c.appellation}</option>)}
             </SelectMenu>
+            {form.roles.includes('PE') && (
+              <p className="text-xs text-gray-400 mt-1">{traduire('Un PE est obligatoirement classé CAT8.')}</p>
+            )}
           </div>
           {form.roles.includes('PE') && (
             <>
@@ -262,21 +296,26 @@ export default function AjouterEmployeModal({ onClose, onSuccess }) {
                 </SelectMenu>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{traduire('Corps académique (PE)')}</label>
-                <input
-                  type="text" value={form.corpsPe}
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{traduire('Titre (PE)')}</label>
+                <SelectMenu
+                  value={form.corpsPe}
                   onChange={(e) => update('corpsPe', e.target.value)}
-                  placeholder={traduire('Ex. AES, MC, PT...')}
                   className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-navy"
-                />
+                >
+                  <option value="">--</option>
+                  {TITRES_PE.map((t) => <option key={t} value={t}>{t}</option>)}
+                </SelectMenu>
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{traduire('Diplôme (PE)')}</label>
-                <input
-                  type="text" value={form.diplome}
+                <SelectMenu
+                  value={form.diplome}
                   onChange={(e) => update('diplome', e.target.value)}
                   className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-navy"
-                />
+                >
+                  <option value="">--</option>
+                  {DIPLOMES_PE.map((d) => <option key={d} value={d}>{d}</option>)}
+                </SelectMenu>
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{traduire('Spécialité (PE)')}</label>
@@ -289,29 +328,33 @@ export default function AjouterEmployeModal({ onClose, onSuccess }) {
             </>
           )}
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{traduire('Direction')}</label>
-            <SelectMenu
-              value={selectedDirectionId}
-              onChange={handleDirectionChange}
-              className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-navy"
-            >
-              <option value="">--</option>
-              {directions.map((d) => <option key={d.id} value={d.id}>{d.nom}</option>)}
-            </SelectMenu>
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{traduire('Service')}</label>
-            <SelectMenu
-              value={servicesAffiches.find((s) => s.nom === form.service)?.id || ''}
-              onChange={handleServiceChange}
-              disabled={!selectedDirectionId}
-              className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-navy disabled:bg-gray-100 dark:disabled:bg-gray-800 disabled:cursor-not-allowed"
-            >
-              <option value="">--</option>
-              {servicesAffiches.map((s) => <option key={s.id} value={s.id}>{s.nom}</option>)}
-            </SelectMenu>
-          </div>
+          {form.roles.includes('PAT') && (
+            <>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{traduire('Direction')}</label>
+                <SelectMenu
+                  value={selectedDirectionId}
+                  onChange={handleDirectionChange}
+                  className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-navy"
+                >
+                  <option value="">--</option>
+                  {directions.map((d) => <option key={d.id} value={d.id}>{d.nom}</option>)}
+                </SelectMenu>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{traduire('Service')}</label>
+                <SelectMenu
+                  value={servicesAffiches.find((s) => s.nom === form.service)?.id || ''}
+                  onChange={handleServiceChange}
+                  disabled={!selectedDirectionId}
+                  className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-navy disabled:bg-gray-100 dark:disabled:bg-gray-800 disabled:cursor-not-allowed"
+                >
+                  <option value="">--</option>
+                  {servicesAffiches.map((s) => <option key={s.id} value={s.id}>{s.nom}</option>)}
+                </SelectMenu>
+              </div>
+            </>
+          )}
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{traduire('Téléphone')}</label>
             <input

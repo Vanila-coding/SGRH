@@ -1,16 +1,22 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronDown, ChevronUp, GraduationCap, Info, Pencil, School, Search, UserPlus } from 'lucide-react';
-import { listPersonnel } from '../../services/personnelApi';
+import { ChevronDown, ChevronUp, GraduationCap, Info, Pencil, Plug, PlugZap, School, Search, Trash2, UserPlus } from 'lucide-react';
+import { listPersonnel, nettoyerListePersonnel } from '../../services/personnelApi';
+import { setLiaisonFosikaCoupee } from '../../services/siteSettingsAdminApi';
 import ImportExportPersonnel from '../../components/personnel/ImportExportPersonnel';
 import AjouterEmployeModal from '../../components/AjouterEmployeModal';
 import PageHeader from '../../components/PageHeader';
-import { SkeletonTable } from '../../components/ui';
+import { SkeletonTable, ConfirmDialog } from '../../components/ui';
 import SelectMenu from '../../components/ui/SelectMenu';
 import { PersonnelAvatar, StatusPill, TableFooter } from '../../components/personnel/PersonnelTableParts';
 import ViewToggle from '../../components/ui/ViewToggle';
 import useVueListe from '../../hooks/useVueListe';
+import { usePermissions } from '../../context/PermissionContext';
+import { useSiteSettings } from '../../context/SiteSettingsContext';
 import { traduire } from '../../i18n';
+
+// Compte factice créé pour une démonstration (convention du projet : email @example.test).
+const estCompteDemo = (p) => (p.email || '').includes('@example.test');
 
 const COLUMNS = [
   { key: 'nom', label: traduire('Nom') },
@@ -33,7 +39,13 @@ function FilterSelect({ value, onChange, options, placeholder }) {
 // est aussi PAT (elle apparaît alors sur les deux pages, ce qui est le comportement
 // attendu : une même fiche, deux vues selon le rôle consulté).
 export default function PersonnelPE() {
+  const { can } = usePermissions();
+  const { settings, reload: reloadSiteSettings } = useSiteSettings();
+  const liaisonCoupee = settings.liaison_fosika_coupee === 'true';
   const [vue, setVue] = useVueListe('personnel-pe', 'liste');
+  const [bascule, setBascule] = useState(false);
+  const [showNettoyerModal, setShowNettoyerModal] = useState(false);
+  const [nettoyage, setNettoyage] = useState(false);
   const [personnelBrut, setPersonnelBrut] = useState([]);
   const [loading, setLoading] = useState(true);
   const [expandedId, setExpandedId] = useState(null);
@@ -56,16 +68,37 @@ export default function PersonnelPE() {
     }
   }
 
-  const personnel = useMemo(
-    () => personnelBrut.filter((p) => (p.roles || []).includes('PE')),
-    [personnelBrut]
-  );
+  const personnel = useMemo(() => {
+    const pe = personnelBrut.filter((p) => (p.roles || []).includes('PE'));
+    return liaisonCoupee ? pe.filter(estCompteDemo) : pe.filter((p) => !estCompteDemo(p));
+  }, [personnelBrut, liaisonCoupee]);
 
   useEffect(() => {
     listPersonnel()
       .then(setPersonnelBrut)
       .finally(() => setLoading(false));
   }, []);
+
+  async function basculerLiaisonFosika() {
+    setBascule(true);
+    try {
+      await setLiaisonFosikaCoupee(!liaisonCoupee);
+      await reloadSiteSettings();
+    } finally {
+      setBascule(false);
+    }
+  }
+
+  async function confirmerNettoyage() {
+    setNettoyage(true);
+    try {
+      await nettoyerListePersonnel('PE');
+      setShowNettoyerModal(false);
+      await load();
+    } finally {
+      setNettoyage(false);
+    }
+  }
 
   function toggleExpand(person) {
     setExpandedId((prev) => (prev === person.id ? null : person.id));
@@ -140,21 +173,53 @@ export default function PersonnelPE() {
       </div>
 
       <div className="flex flex-wrap justify-between items-center gap-2 mb-2">
-        <Link
-          to="/admin/personnel/etablissements"
-          className="flex items-center gap-2 text-sm font-medium text-navy dark:text-gold underline underline-offset-2"
-        >
-          <School size={16} aria-hidden="true" />
-          {traduire('Gérer les établissements')}
-        </Link>
-        <button
-          onClick={() => setShowAddModal(true)}
-          className="flex items-center gap-2 bg-navy text-white rounded-md px-4 py-2 text-sm font-medium hover:opacity-90"
-        >
-          <UserPlus size={16} />
-          {traduire('Ajouter un employé')}
-        </button>
+        {can('manage_etablissements') ? (
+          <Link
+            to="/admin/personnel/etablissements"
+            className="flex items-center gap-2 text-sm font-medium text-navy dark:text-gold underline underline-offset-2"
+          >
+            <School size={16} aria-hidden="true" />
+            {traduire('Gérer les établissements')}
+          </Link>
+        ) : <span />}
+        <div className="flex items-center gap-2">
+          {can('manage_site_settings') && (
+            <button
+              onClick={basculerLiaisonFosika}
+              disabled={bascule}
+              title={traduire(liaisonCoupee
+                ? 'Rétablir la liaison avec la plateforme FOSIKA'
+                : 'Couper la liaison avec la plateforme FOSIKA (masquer les données réelles pour une démonstration)')}
+              className={`flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium border disabled:opacity-50 ${liaisonCoupee ? 'bg-amber-50 border-amber-300 text-amber-700 dark:bg-amber-900/30 dark:border-amber-700 dark:text-amber-300' : 'border-gray-300 text-gray-600 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700'}`}
+            >
+              {liaisonCoupee ? <Plug size={16} /> : <PlugZap size={16} />}
+              {traduire(liaisonCoupee ? 'Liaison FOSIKA coupée' : 'Couper la liaison FOSIKA')}
+            </button>
+          )}
+          {can('nettoyer_personnel') && (
+            <button
+              onClick={() => setShowNettoyerModal(true)}
+              title={traduire('Nettoyer toute la liste PE (récupérable depuis la Corbeille)')}
+              className="flex items-center gap-2 rounded-md border border-red-200 text-red-600 px-4 py-2 text-sm font-medium hover:bg-red-50 dark:border-red-800 dark:text-red-400 dark:hover:bg-red-900/20"
+            >
+              <Trash2 size={16} />
+              {traduire('Nettoyer la liste')}
+            </button>
+          )}
+          <button
+            onClick={() => setShowAddModal(true)}
+            className="flex items-center gap-2 bg-navy text-white rounded-md px-4 py-2 text-sm font-medium hover:opacity-90"
+          >
+            <UserPlus size={16} />
+            {traduire('Ajouter un employé')}
+          </button>
+        </div>
       </div>
+      {liaisonCoupee && (
+        <p className="mb-4 text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-md px-3 py-2">
+          {traduire('Liaison FOSIKA coupée : la liste réelle des enseignants est masquée. Seuls les comptes de démonstration sont affichés.')}
+        </p>
+      )}
 
       <div className="mb-4">
         <ImportExportPersonnel role="PE" onImported={load} />
@@ -352,6 +417,18 @@ export default function PersonnelPE() {
           onSuccess={() => { setShowAddModal(false); load(); }}
         />
       )}
+
+      <ConfirmDialog
+        open={showNettoyerModal}
+        title={traduire('Nettoyer toute la liste PE ?')}
+        message={traduire('Toutes les fiches enseignants seront supprimées (comptes, congés, carrière, diplômes, contrats, documents compris). Cette action reste récupérable en un clic depuis la Corbeille (menu Superadmin), tant que la corbeille n\'est pas vidée.')}
+        confirmLabel={traduire('Nettoyer')}
+        cancelLabel={traduire('Annuler')}
+        danger
+        loading={nettoyage}
+        onConfirm={confirmerNettoyage}
+        onCancel={() => setShowNettoyerModal(false)}
+      />
     </div>
   );
 }

@@ -6,6 +6,7 @@ const notificationRepository = require('../repositories/notificationRepository')
 const passwordResetRepository = require('../repositories/passwordResetRepository');
 const siteTextsRepository = require('../repositories/siteTextsRepository');
 const { sendPasswordResetEmail } = require('../config/mailer');
+const { frontendUrl } = require('../utils/frontendUrl');
 
 const JWT_SECRET = process.env.JWT_SECRET;
 
@@ -147,7 +148,7 @@ async function requestPasswordReset(email) {
   if (!user) return;
 
   const resetToken = await passwordResetRepository.create(user.id);
-  const resetLink = `${process.env.FRONTEND_URL}/reset-password?token=${resetToken.token}`;
+  const resetLink = `${frontendUrl()}/reset-password?token=${resetToken.token}`;
   await sendPasswordResetEmail(email, resetLink);
 }
 

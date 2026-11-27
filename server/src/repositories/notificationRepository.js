@@ -34,4 +34,9 @@ async function markAllAsRead(recipientId) {
   return result.rows.length;
 }
 
-module.exports = { create, findByRecipient, markAsRead, markAllAsRead };
+async function deleteAllForRecipient(recipientId) {
+  const result = await pool.query(`DELETE FROM notifications WHERE recipient_id = $1 RETURNING id`, [recipientId]);
+  return result.rows.length;
+}
+
+module.exports = { create, findByRecipient, markAsRead, markAllAsRead, deleteAllForRecipient };

@@ -17,7 +17,7 @@ async function findById(id) {
 
 async function findPending() {
   const result = await pool.query(
-    `SELECT d.*, p.matricule, p.nom, p.prenom, p.email
+    `SELECT d.*, p.matricule, p.nom, p.prenom, p.email, p.role
      FROM demandes_documents d JOIN personnel p ON p.id = d.personnel_id
      WHERE d.statut = 'en_attente' AND d.decision_secretariat = 'approuvee'
      ORDER BY d.date_demande ASC`

@@ -23,8 +23,6 @@ const ADMIN_RH_MENU = [
     items: [
       { label: 'PE', path: '/admin/personnel/pe', icon: GraduationCap, permission: 'view_personnel' },
       { label: 'PAT', path: '/admin/personnel', icon: Wrench, permission: 'view_personnel' },
-      { label: 'Directions & services', path: '/admin/organisation', icon: Building2, permission: 'manage_organisation' },
-      { label: 'Établissements', path: '/admin/personnel/etablissements', icon: School, permission: 'manage_etablissements' },
     ],
   },
   {
@@ -139,6 +137,13 @@ export const menuConfig = {
         { label: 'Rôles & permissions', path: '/superadmin/permissions', icon: KeyRound, permission: 'manage_permissions' },
         { label: 'Réclamations', path: '/superadmin/reclamations', icon: MessageSquareWarning, permission: 'manage_reclamations' },
         { label: 'Personnalisation', path: '/superadmin/apparence', icon: Palette, permission: 'manage_site_texts' },
+      ],
+    },
+    {
+      title: 'Organisation',
+      items: [
+        { label: 'Directions & services', path: '/admin/organisation', icon: Building2, permission: 'manage_organisation' },
+        { label: 'Établissements', path: '/admin/personnel/etablissements', icon: School, permission: 'manage_etablissements' },
       ],
     },
   ],

@@ -51,6 +51,7 @@ INSERT INTO permissions (id, key, label, category) VALUES (28, 'manage_reclamati
 INSERT INTO permissions (id, key, label, category) VALUES (29, 'manage_etablissements', 'Gérer les établissements (PE)', 'Admin RH') ON CONFLICT DO NOTHING;
 INSERT INTO permissions (id, key, label, category) VALUES (30, 'review_conges_secretariat', 'Vérifier les demandes de congé (secrétariat)', 'Secrétariat') ON CONFLICT DO NOTHING;
 INSERT INTO permissions (id, key, label, category) VALUES (31, 'review_documents_secretariat', 'Vérifier les demandes de documents (secrétariat)', 'Secrétariat') ON CONFLICT DO NOTHING;
+INSERT INTO permissions (id, key, label, category) VALUES (32, 'nettoyer_personnel', 'Nettoyer en masse la liste PE/PAT (récupérable depuis la corbeille)', 'Superadmin') ON CONFLICT DO NOTHING;
 
 -- role_permissions (80 lignes)
 INSERT INTO role_permissions (id, role, permission_id, enabled) VALUES (80, 'SUPERADMIN', 1, true) ON CONFLICT DO NOTHING;
@@ -106,11 +107,12 @@ INSERT INTO role_permissions (id, role, permission_id, enabled) VALUES (129, 'PE
 INSERT INTO role_permissions (id, role, permission_id, enabled) VALUES (130, 'PAT', 21, true) ON CONFLICT DO NOTHING;
 INSERT INTO role_permissions (id, role, permission_id, enabled) VALUES (131, 'PE', 22, true) ON CONFLICT DO NOTHING;
 INSERT INTO role_permissions (id, role, permission_id, enabled) VALUES (132, 'PAT', 22, true) ON CONFLICT DO NOTHING;
-INSERT INTO role_permissions (id, role, permission_id, enabled) VALUES (133, 'ADMIN_RH', 26, true) ON CONFLICT DO NOTHING;
+-- manage_organisation/manage_etablissements : exclusifs au Superadmin (voir lignes 175-176).
+INSERT INTO role_permissions (id, role, permission_id, enabled) VALUES (133, 'ADMIN_RH', 26, false) ON CONFLICT DO NOTHING;
 INSERT INTO role_permissions (id, role, permission_id, enabled) VALUES (134, 'PE', 27, true) ON CONFLICT DO NOTHING;
 INSERT INTO role_permissions (id, role, permission_id, enabled) VALUES (135, 'PAT', 27, true) ON CONFLICT DO NOTHING;
 INSERT INTO role_permissions (id, role, permission_id, enabled) VALUES (136, 'SUPERADMIN', 28, true) ON CONFLICT DO NOTHING;
-INSERT INTO role_permissions (id, role, permission_id, enabled) VALUES (152, 'ADMIN_RH', 29, true) ON CONFLICT DO NOTHING;
+INSERT INTO role_permissions (id, role, permission_id, enabled) VALUES (152, 'ADMIN_RH', 29, false) ON CONFLICT DO NOTHING;
 -- Secrétaire PE / Secrétaire PAT : le socle personnel déjà accordé à PE/PAT (notifications,
 -- congés, profil, documents, réclamation) + les deux permissions de vérification secrétariat.
 INSERT INTO role_permissions (id, role, permission_id, enabled) VALUES (153, 'SECRETAIRE_PE', 7, true) ON CONFLICT DO NOTHING;
@@ -136,6 +138,12 @@ INSERT INTO role_permissions (id, role, permission_id, enabled) VALUES (172, 'SE
 -- ADMIN_RH (héritée par SUPERADMIN) : repli anti-blocage si aucun secrétaire n'est encore désigné.
 INSERT INTO role_permissions (id, role, permission_id, enabled) VALUES (173, 'ADMIN_RH', 30, true) ON CONFLICT DO NOTHING;
 INSERT INTO role_permissions (id, role, permission_id, enabled) VALUES (174, 'ADMIN_RH', 31, true) ON CONFLICT DO NOTHING;
+-- Nettoyage en masse PE/PAT : exclusif au Superadmin (comme manage_accounts/manage_corbeille).
+INSERT INTO role_permissions (id, role, permission_id, enabled) VALUES (175, 'SUPERADMIN', 32, true) ON CONFLICT DO NOTHING;
+-- Directions/services et établissements : retirés à ADMIN_RH ci-dessus (lignes 110, 114),
+-- accordés en propre à SUPERADMIN ici (il n'en héritait que via ADMIN_RH jusqu'ici).
+INSERT INTO role_permissions (id, role, permission_id, enabled) VALUES (176, 'SUPERADMIN', 26, true) ON CONFLICT DO NOTHING;
+INSERT INTO role_permissions (id, role, permission_id, enabled) VALUES (177, 'SUPERADMIN', 29, true) ON CONFLICT DO NOTHING;
 
 -- categories_professionnelles (7 lignes)
 INSERT INTO categories_professionnelles (id, numero, code, appellation, niveau_diplome) VALUES (1, 1, 'CAT1', 'Sous-opérateur', 'CEPE') ON CONFLICT DO NOTHING;
@@ -200,6 +208,7 @@ INSERT INTO site_settings (key, value) VALUES ('color_navy', '#02295d') ON CONFL
 INSERT INTO site_settings (key, value) VALUES ('color_gold', '#F2B705') ON CONFLICT DO NOTHING;
 INSERT INTO site_settings (key, value) VALUES ('color_status_pending', '#B8860B') ON CONFLICT DO NOTHING;
 INSERT INTO site_settings (key, value) VALUES ('color_status_rejected', '#B23A3A') ON CONFLICT DO NOTHING;
+INSERT INTO site_settings (key, value) VALUES ('liaison_fosika_coupee', 'false') ON CONFLICT DO NOTHING;
 
 -- site_texts (15 lignes)
 INSERT INTO site_texts (key, value, category) VALUES ('login.titre_universite_1', 'UNIVERSITÉ', 'Login') ON CONFLICT DO NOTHING;

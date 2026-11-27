@@ -49,9 +49,18 @@ async function updatePassword(id, passwordHash) {
   return result.rows[0];
 }
 
-async function countByRole() {
+// `excluderPeReel` : quand true, un compte PE actif n'est compté que s'il s'agit
+// d'un compte de démonstration (voir fosikaVisibiliteService) — ne change rien
+// pour les autres rôles.
+async function countByRole(excluderPeReel = false) {
+  // `users.email` est souvent NULL (l'email réel vient alors de `personnel.email`) :
+  // on passe par `user_details`, qui applique déjà le COALESCE nécessaire.
   const result = await pool.query(
-    `SELECT role, COUNT(*)::int AS count FROM users WHERE status = 'active' GROUP BY role`
+    `SELECT role, COUNT(*)::int AS count FROM user_details
+     WHERE status = 'active'
+       AND NOT ($1 AND role = 'PE' AND email NOT LIKE '%@example.test%')
+     GROUP BY role`,
+    [excluderPeReel]
   );
   return result.rows;
 }

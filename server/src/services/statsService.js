@@ -2,9 +2,16 @@ const userRepository = require('../repositories/userRepository');
 const invitationRepository = require('../repositories/invitationRepository');
 const congeRepository = require('../repositories/congeRepository');
 const demandeDocumentRepository = require('../repositories/demandeDocumentRepository');
+const fosikaVisibiliteService = require('./fosikaVisibiliteService');
+
+function masquerPeReels(lignes, coupee) {
+  if (!coupee) return lignes;
+  return lignes.filter((d) => !fosikaVisibiliteService.estPeReelMasque(d.role === 'PE' || d.requester_role === 'PE', d.email));
+}
 
 async function getAdminDashboardStats() {
-  const byRole = await userRepository.countByRole();
+  const coupee = await fosikaVisibiliteService.estCoupee();
+  const byRole = await userRepository.countByRole(coupee);
   const pe = byRole.find((r) => r.role === 'PE')?.count || 0;
   const pat = byRole.find((r) => r.role === 'PAT')?.count || 0;
 
@@ -32,9 +39,9 @@ async function getAdminDashboardStats() {
     pat,
     pendingValidation,
     newThisMonth,
-    congesEnAttente: congesEnAttente.length,
-    documentsEnAttente: documentsEnAttente.length,
-    secretariatEnAttente: congesSecretariat.length + documentsSecretariat.length,
+    congesEnAttente: masquerPeReels(congesEnAttente, coupee).length,
+    documentsEnAttente: masquerPeReels(documentsEnAttente, coupee).length,
+    secretariatEnAttente: masquerPeReels(congesSecretariat, coupee).length + masquerPeReels(documentsSecretariat, coupee).length,
   };
 }
 

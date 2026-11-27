@@ -41,4 +41,8 @@ async function markAllAsRead(userId) {
   return notificationRepository.markAllAsRead(userId);
 }
 
-module.exports = { sendNotification, getMyNotifications, markAsRead, markAllAsRead };
+async function deleteAllMyNotifications(userId) {
+  return notificationRepository.deleteAllForRecipient(userId);
+}
+
+module.exports = { sendNotification, getMyNotifications, markAsRead, markAllAsRead, deleteAllMyNotifications };

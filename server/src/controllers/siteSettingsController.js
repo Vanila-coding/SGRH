@@ -28,6 +28,19 @@ async function resetColors(req, res) {
   return res.status(200).json({ message: 'Couleurs réinitialisées', settings });
 }
 
+// Mode démonstration (liste PE) : un booléen, pas une couleur hexadécimale — ne passe
+// donc pas par siteSettingsService.updateSetting, même raison que les images ci-dessous.
+// Stocké dans site_settings pour que la coupure soit visible de tout compte qui charge
+// la page PE (Admin RH ou Superadmin), pas seulement de la session qui l'a activée.
+async function toggleLiaisonFosika(req, res) {
+  const updated = await siteSettingsRepository.updateOne('liaison_fosika_coupee', req.body.coupee ? 'true' : 'false');
+  await activityLogRepository.create(
+    req.user.id, 'demo_fosika_bascule',
+    req.body.coupee ? 'Liaison FOSIKA coupée (mode démonstration)' : 'Liaison FOSIKA rétablie'
+  );
+  return res.status(200).json({ message: 'Mis à jour', updated });
+}
+
 // Logo principal, favicon, logo de la page de connexion : des chemins de fichier, pas des
 // couleurs hexadécimales — ils ne passent donc pas par siteSettingsService.updateSetting
 // (qui valide strictement le format #RRGGBB) mais écrivent directement dans site_settings,
@@ -74,6 +87,7 @@ module.exports = {
   get,
   update,
   resetColors,
+  toggleLiaisonFosika,
   uploadLogo: makeImageUploadHandler('logo'),
   uploadFavicon: makeImageUploadHandler('favicon'),
   uploadLogoConnexion: makeImageUploadHandler('logo-connexion'),

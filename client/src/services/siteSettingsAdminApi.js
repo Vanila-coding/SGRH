@@ -30,6 +30,18 @@ export async function resetSiteColors() {
   return data;
 }
 
+export async function setLiaisonFosikaCoupee(coupee) {
+  const token = localStorage.getItem('rh_token');
+  const res = await fetch(`${API_URL}/site-settings/liaison-fosika`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ coupee }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(traduire(data.message || 'Échec de la mise à jour'));
+  return data;
+}
+
 // 'logo' | 'favicon' | 'logo-connexion' — voir server/src/routes/siteSettings.routes.js
 async function uploadSiteImage(slot, file) {
   const token = localStorage.getItem('rh_token');

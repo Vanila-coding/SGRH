@@ -162,6 +162,17 @@ export async function rejectPendingAccount(id) {
   return data;
 }
 
+// Nettoyage en masse (récupérable depuis la corbeille, superadmin uniquement).
+export async function nettoyerListePersonnel(role) {
+  const res = await fetch(`${API_URL}/personnel/nettoyer/${role}`, {
+    method: 'DELETE',
+    headers: authHeaders(),
+  });
+  const data = await res.json();
+  if (!res.ok) throw makeApiError(res, data, 'Échec du nettoyage');
+  return data;
+}
+
 export async function updateMesInfos({ telephone, adresse, situationFamiliale, dateNaissance, sexe, lieuNaissance, nationalite, datePriseFonction }) {
   const token = localStorage.getItem('rh_token');
   const res = await fetch(`${API_URL}/personnel/me`, {

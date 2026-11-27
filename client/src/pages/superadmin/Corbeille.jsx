@@ -7,7 +7,7 @@ import ViewToggle from '../../components/ui/ViewToggle';
 import useVueListe, { classeConteneur } from '../../hooks/useVueListe';
 import { traduire } from '../../i18n';
 
-const TYPE_LABELS = { compte: 'Compte utilisateur' };
+const TYPE_LABELS = { compte: 'Compte utilisateur', personnel_masse: 'Nettoyage de liste (masse)' };
 
 export default function Corbeille() {
   const [vue, setVue] = useVueListe('corbeille');
@@ -153,6 +153,9 @@ export default function Corbeille() {
           // `donnees.user`. Les autres types (`personnel_modifie`...) stockent la ligne
           // directement à plat sous `donnees`.
           const donnees = item.type_element === 'compte' ? item.donnees?.user : item.donnees;
+          const resumeMasse = item.type_element === 'personnel_masse'
+            ? `${(item.donnees?.personnel || []).length} fiche(s) ${item.donnees?.role || ''}`
+            : null;
           return (
           <div key={item.id} className="bg-white dark:bg-gray-800 rounded-lg shadow p-4">
             <div className="flex items-center justify-between">
@@ -161,9 +164,9 @@ export default function Corbeille() {
                   {TYPE_LABELS[item.type_element] || item.type_element}
                 </span>
                 <span className="text-sm text-navy dark:text-gray-100 font-medium">
-                  {donnees?.email || `#${donnees?.id}`}
+                  {resumeMasse || donnees?.email || `#${donnees?.id}`}
                 </span>
-                <span className="text-xs text-gray-400 ml-2">— {donnees?.role}</span>
+                {!resumeMasse && <span className="text-xs text-gray-400 ml-2">— {donnees?.role}</span>}
               </div>
 
               <div className="flex gap-2">

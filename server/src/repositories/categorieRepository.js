@@ -12,4 +12,9 @@ async function findById(id) {
   return result.rows[0] || null;
 }
 
-module.exports = { listAll, findById };
+async function findByCode(code) {
+  const result = await pool.query(`SELECT * FROM categories_professionnelles WHERE code = $1`, [code]);
+  return result.rows[0] || null;
+}
+
+module.exports = { listAll, findById, findByCode };

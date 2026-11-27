@@ -315,4 +315,17 @@ async function updateMesInfos(req, res) {
   }
 }
 
-module.exports = { me, getOne, monDossierPdf, dossierPdf, updatePhoto, create, update, list, listWithoutAccount, sendRegistrationLink, exportExcel, modeleImportExcel, importExcel, monEquipe, updateMesInfos };
+async function nettoyer(req, res) {
+  const role = req.params.role;
+  if (!['PE', 'PAT'].includes(role)) {
+    return res.status(400).json({ message: 'Rôle invalide' });
+  }
+  try {
+    const { count } = await personnelService.nettoyerListe(role, req.user.id);
+    return res.status(200).json({ message: `${count} fiche(s) ${role} archivée(s) dans la corbeille`, count });
+  } catch (err) {
+    return res.status(400).json({ message: err.message });
+  }
+}
+
+module.exports = { me, getOne, monDossierPdf, dossierPdf, updatePhoto, create, update, list, listWithoutAccount, sendRegistrationLink, exportExcel, modeleImportExcel, importExcel, monEquipe, updateMesInfos, nettoyer };

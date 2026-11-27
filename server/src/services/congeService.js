@@ -7,6 +7,7 @@ const congeDroitsService = require('./congeDroitsService');
 const congeSuiviRepository = require('../repositories/congeSuiviRepository');
 const verificationService = require('./verificationService');
 const congeUtilisationService = require('./congeUtilisationService');
+const fosikaVisibiliteService = require('./fosikaVisibiliteService');
 const pool = require('../config/db');
 const { categorieMetier, categorieVerifiee, estSecretaire } = require('../utils/categorieSecretariat');
 
@@ -125,12 +126,19 @@ async function getMyDemandes(userId) {
   return congeRepository.findByUser(userId);
 }
 
+// Masque les demandes d'un PE réel (pas un compte de démo) quand la liaison FOSIKA
+// est coupée — voir fosikaVisibiliteService.
+async function masquerPeReels(demandes) {
+  if (!(await fosikaVisibiliteService.estCoupee())) return demandes;
+  return demandes.filter((d) => !fosikaVisibiliteService.estPeReelMasque(d.role === 'PE', d.email));
+}
+
 async function getPendingDemandes() {
-  return congeRepository.findPending();
+  return masquerPeReels(await congeRepository.findPending());
 }
 
 async function getPendingForValidateur(validateurUserId) {
-  return congeRepository.findPendingForValidateur(validateurUserId);
+  return masquerPeReels(await congeRepository.findPendingForValidateur(validateurUserId));
 }
 
 async function reviewIntermediaire(id, decision, validateurUserId, avis) {
@@ -192,7 +200,7 @@ async function reviewIntermediaire(id, decision, validateurUserId, avis) {
 // Un secrétaire ne voit pas ses propres demandes (séparation des tâches).
 async function getPendingForSecretariat(secretaireRole, secretaireUserId) {
   const exclure = estSecretaire(secretaireRole) ? secretaireUserId : null;
-  return congeRepository.findPendingForSecretariat(categorieVerifiee(secretaireRole), exclure);
+  return masquerPeReels(await congeRepository.findPendingForSecretariat(categorieVerifiee(secretaireRole), exclure));
 }
 
 async function reviewSecretariat(id, decision, secretaireUserId, secretaireRole, avis) {
@@ -305,11 +313,15 @@ async function reviewDemande(id, decision, reviewedBy, avisChefService) {
 }
 
 async function getRecentDemandes(limit) {
-  return congeRepository.findRecent(limit);
+  return masquerPeReels(await congeRepository.findRecent(limit));
 }
 
 async function getCalendarDemandes(year, month) {
-  return congeRepository.findForMonth(year, month);
+  return masquerPeReels(await congeRepository.findForMonth(year, month));
+}
+
+async function getApprouveesSansDecision() {
+  return masquerPeReels(await congeRepository.findApprouveesSansDecision());
 }
 
 // Le QR est un plus : sans clé de signature (ou en cas d'erreur), la fiche s'affiche
@@ -370,5 +382,5 @@ module.exports = {
   getRecentDemandes, getCalendarDemandes, getDemandeDetails,
   getPendingForValidateur, reviewIntermediaire, uploadJustificatif,
   getJustificatifPourTelechargement,
-  getPendingForSecretariat, reviewSecretariat,
+  getPendingForSecretariat, reviewSecretariat, getApprouveesSansDecision,
 };

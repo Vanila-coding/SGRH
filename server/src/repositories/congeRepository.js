@@ -116,7 +116,7 @@ async function findRecent(limit = 5) {
 async function findForMonth(year, month) {
   const result = await pool.query(
     `SELECT c.id, c.date_debut, c.date_fin, c.status, c.type_conge,
-            (c.date_fin - c.date_debut + 1) AS nombre_jours, ud.nom, ud.prenom, ud.matricule
+            (c.date_fin - c.date_debut + 1) AS nombre_jours, ud.nom, ud.prenom, ud.matricule, ud.email, ud.role
      FROM conges c JOIN user_details ud ON ud.id = c.user_id
      WHERE c.status IN ('approuvee', 'en_attente')
        AND c.date_debut <= (make_date($1, $2, 1) + INTERVAL '1 month' - INTERVAL '1 day')
@@ -172,7 +172,7 @@ async function sommeJoursAnnuelsAnnee(userId, annee) {
 async function findApprouveesSansDecision() {
   const result = await pool.query(
     `SELECT c.id, c.date_debut, c.date_fin, c.lieu_jouissance, c.reviewed_at, u.personnel_id,
-            ud.matricule, ud.nom, ud.prenom
+            ud.matricule, ud.nom, ud.prenom, ud.email, ud.role
      FROM conges c
      JOIN user_details ud ON ud.id = c.user_id
      JOIN users u ON u.id = c.user_id

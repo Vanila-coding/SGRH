@@ -20,6 +20,7 @@ async function masquerPeReels(demandes) {
 // d'octroi est établie à partir d'un congé approuvé, jamais demandée par l'agent).
 const TYPES_VALIDES = ['certificat_administratif', 'lettre_confirmation', 'etat_conge'];
 const TYPES_GENERABLES = [...TYPES_VALIDES, 'decision_conge'];
+const LIMITE_CERTIFICATS_PAR_SEMAINE = 10;
 
 async function generateDocument(personnelId, typeDocument, donnees, generePar) {
   if (!TYPES_GENERABLES.includes(typeDocument)) {
@@ -73,6 +74,15 @@ async function demanderDocument(userId, typeDocument, motif) {
   }
   const user = await userRepository.findById(userId);
   if (!user || !user.personnel_id) throw new Error('Aucune fiche personnel associée à ce compte');
+
+  // Anti-abus : au-delà de la charge inutile pour le service déjà relevée dans
+  // l'étude de l'existant, un certificat ne change pas d'une semaine à l'autre.
+  if (typeDocument === 'certificat_administratif') {
+    const recentes = await demandeDocumentRepository.countRecentByType(user.personnel_id, typeDocument, 7);
+    if (recentes >= LIMITE_CERTIFICATS_PAR_SEMAINE) {
+      throw new Error(`Limite de ${LIMITE_CERTIFICATS_PAR_SEMAINE} demandes de certificat par semaine atteinte. Réessayez plus tard.`);
+    }
+  }
 
   const demande = await demandeDocumentRepository.create({ personnelId: user.personnel_id, typeDocument, motif });
 

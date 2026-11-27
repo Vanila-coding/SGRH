@@ -18,6 +18,19 @@ async function findByUser(userId) {
   return result.rows;
 }
 
+// Doublon = une demande du même agent, pas encore refusée (en attente ou approuvée),
+// dont la période chevauche celle de la nouvelle demande.
+async function findChevauchement(userId, dateDebut, dateFin, db = pool) {
+  const result = await db.query(
+    `SELECT id FROM conges
+     WHERE user_id = $1 AND status IN ('en_attente', 'approuvee')
+       AND date_debut <= $3 AND date_fin >= $2
+     LIMIT 1`,
+    [userId, dateDebut, dateFin]
+  );
+  return result.rows[0] || null;
+}
+
 async function findPending() {
   const result = await pool.query(
     `SELECT c.*, ud.email, ud.nom, ud.prenom, ud.role
@@ -193,7 +206,7 @@ async function setJustificatif(id, filename, filePath) {
 }
 
 module.exports = {
-  create, findByUser, findPending, findPendingForValidateur, findById,
+  create, findByUser, findChevauchement, findPending, findPendingForValidateur, findById,
   updateStatus, setValidateur, setDecisionIntermediaire,
   findPendingForSecretariat, setDecisionSecretariat,
   findRecent, findForMonth, findByIdWithDetails, countCongesAnnuelCetteAnnee,

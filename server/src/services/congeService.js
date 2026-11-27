@@ -58,6 +58,14 @@ async function createDemande(userId, { typeConge, dateDebut, dateFin, motif, lie
   // UNE transaction qui verrouille la fiche : deux demandes simultanées sont
   // sérialisées, le solde ne peut pas devenir négatif et un échec annule tout.
   const { demande } = await pool.withTransaction(async (client) => {
+    // Doublon : une demande déjà en attente ou approuvée sur une période qui se
+    // chevauche bloque la nouvelle demande (voir III.2 du mémoire : « Aucun contrôle
+    // des demandes répétées » était justement l'un des manques relevés sur l'existant).
+    const chevauchement = await congeRepository.findChevauchement(userId, dateDebut, dateFin, client);
+    if (chevauchement) {
+      throw new Error('Vous avez déjà une demande de congé (en attente ou approuvée) sur une période qui chevauche celle-ci.');
+    }
+
     // Acquisition des droits : 2,5 jours par mois de service effectif (années manquantes incluses).
     await congeDroitsService.rechargerSiNecessaire(user.personnel_id, client);
 

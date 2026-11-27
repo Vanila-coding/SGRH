@@ -15,6 +15,19 @@ async function findById(id) {
   return result.rows[0] || null;
 }
 
+// Compte toutes les demandes d'un type donné faites par ce personnel dans les 7
+// derniers jours (quel que soit leur statut : une demande refusée compte quand même
+// contre la limite, pour éviter qu'on la contourne en réessayant).
+async function countRecentByType(personnelId, typeDocument, jours = 7) {
+  const result = await pool.query(
+    `SELECT COUNT(*)::int AS count FROM demandes_documents
+     WHERE personnel_id = $1 AND type_document = $2
+       AND date_demande >= NOW() - ($3 || ' days')::interval`,
+    [personnelId, typeDocument, jours]
+  );
+  return result.rows[0].count;
+}
+
 async function findPending() {
   const result = await pool.query(
     `SELECT d.*, p.matricule, p.nom, p.prenom, p.email, p.role
@@ -84,5 +97,5 @@ async function marquerRefusee(id, traitePar) {
 
 module.exports = {
   create, findById, findPending, findByPersonnel, marquerTraitee, marquerRefusee,
-  findPendingForSecretariat, setDecisionSecretariat,
+  findPendingForSecretariat, setDecisionSecretariat, countRecentByType,
 };

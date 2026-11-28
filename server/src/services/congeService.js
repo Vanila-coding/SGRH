@@ -6,6 +6,7 @@ const activityLogRepository = require('../repositories/activityLogRepository');
 const congeDroitsService = require('./congeDroitsService');
 const congeSuiviRepository = require('../repositories/congeSuiviRepository');
 const verificationService = require('./verificationService');
+const { sendCongeDecisionEmail } = require('../config/mailer');
 const congeUtilisationService = require('./congeUtilisationService');
 const fosikaVisibiliteService = require('./fosikaVisibiliteService');
 const pool = require('../config/db');
@@ -112,6 +113,7 @@ async function createDemande(userId, { typeConge, dateDebut, dateFin, motif, lie
       title: 'Nouvelle demande de congé à vérifier',
       message: `Une demande de "${typeConge}" de ${user.prenom} ${user.nom} attend la vérification du secrétariat.`,
       type: 'conge',
+      lien: destinataire.role?.startsWith('SECRETAIRE_') ? '/secretariat/conges' : '/admin/conges',
     });
   }
 
@@ -184,6 +186,7 @@ async function reviewIntermediaire(id, decision, validateurUserId, avis) {
       title: 'Congé refusé',
       message: `Votre demande de "${demande.type_conge}" a été refusée par votre responsable direct.`,
       type: 'conge',
+      lien: '/conges',
     });
   } else {
     const admins = await userRepository.listActive({ role: 'ADMIN_RH' });
@@ -194,6 +197,7 @@ async function reviewIntermediaire(id, decision, validateurUserId, avis) {
         title: 'Demande de congé à valider',
         message: `Une demande de "${demande.type_conge}" a été approuvée par le responsable direct, en attente de votre décision finale.`,
         type: 'conge',
+        lien: '/admin/conges',
       });
     }
   }
@@ -251,6 +255,7 @@ async function reviewSecretariat(id, decision, secretaireUserId, secretaireRole,
       title: 'Congé renvoyé par le secrétariat',
       message: `Votre demande de "${demande.type_conge}" a été renvoyée par le secrétariat${avis ? ` : ${avis}` : ''}.`,
       type: 'conge',
+      lien: '/conges',
     });
   } else {
     // Le circuit existant démarre ici, inchangé : avis du chef de service si un
@@ -262,6 +267,7 @@ async function reviewSecretariat(id, decision, secretaireUserId, secretaireRole,
         title: 'Nouvelle demande de congé (votre équipe)',
         message: `Une demande de "${demande.type_conge}" a été vérifiée par le secrétariat et attend votre avis.`,
         type: 'conge',
+        lien: '/validation-equipe',
       });
     } else {
       const admins = await userRepository.listActive({ role: 'ADMIN_RH' });
@@ -272,6 +278,7 @@ async function reviewSecretariat(id, decision, secretaireUserId, secretaireRole,
           title: 'Nouvelle demande de congé',
           message: `Une demande de "${demande.type_conge}" a été vérifiée par le secrétariat.`,
           type: 'conge',
+          lien: '/admin/conges',
         });
       }
     }
@@ -313,9 +320,25 @@ async function reviewDemande(id, decision, reviewedBy, avisChefService) {
     title: decision === 'approuvee' ? 'Congé approuvé' : 'Congé refusé',
     message: `Votre demande de "${demande.type_conge}" du ${demande.date_debut} au ${demande.date_fin} a été ${decision === 'approuvee' ? 'approuvée' : 'refusée'}.`,
     type: 'conge',
+    lien: '/conges',
   });
 
   await activityLogRepository.create(reviewedBy, 'conge_traite', `Demande de congé #${id} ${decision === 'approuvee' ? 'approuvée' : 'refusée'}`);
+
+  // Email best-effort : la décision reste acquise même si l'envoi échoue (service mail
+  // temporairement indisponible) — ce n'est qu'une information, pas une condition de
+  // l'action elle-même (même logique que la notification de restauration de compte).
+  const demandeur = await userRepository.findById(demande.user_id);
+  if (demandeur?.email) {
+    try {
+      await sendCongeDecisionEmail(demandeur.email, {
+        typeConge: demande.type_conge, dateDebut: demande.date_debut, dateFin: demande.date_fin,
+        decision, motif: avisChefService,
+      });
+    } catch (mailErr) {
+      console.error('Échec de l\'envoi de l\'email de décision de congé :', mailErr);
+    }
+  }
 
   return updated;
 }

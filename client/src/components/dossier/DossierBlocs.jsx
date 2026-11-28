@@ -73,10 +73,14 @@ export function InfosDossier({ personnel }) {
               <Field icon={Users} label={traduire('Type de personnel')} value={typePersonnelLabel} />
               <Field icon={ShieldCheck} label={traduire('Type de contrat')} value={contractStatus} />
               <Field icon={Briefcase} label={traduire('Fonction')} value={personnel.fonction} />
-              <Field icon={Briefcase} label={traduire('Poste')} value={personnel.poste} />
-              <Field icon={Building2} label={traduire('Service')} value={personnel.service} />
-              <Field icon={Building2} label={traduire('Direction')} value={personnel.direction} />
-              <Field icon={UserRound} label={traduire('Supérieur hiérarchique')} value={personnel.responsable_hierarchique} />
+              {roles.includes('PAT') && (
+                <>
+                  <Field icon={Briefcase} label={traduire('Poste')} value={personnel.poste} />
+                  <Field icon={Building2} label={traduire('Service')} value={personnel.service} />
+                  <Field icon={Building2} label={traduire('Direction')} value={personnel.direction} />
+                  <Field icon={UserRound} label={traduire('Supérieur hiérarchique')} value={personnel.responsable_hierarchique} />
+                </>
+              )}
               <Field icon={CalendarClock} label={traduire('Date de prise de fonction')} value={formatDate(personnel.date_prise_fonction)} />
               <Field icon={CalendarClock} label={traduire('Ancienneté')} value={seniority(personnel.date_recrutement)} />
             </div>

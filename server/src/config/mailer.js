@@ -102,6 +102,29 @@ async function sendPasswordResetEmail(toEmail, resetLink) {
   });
 }
 
+function formatDateFr(d) {
+  if (!d) return '';
+  const date = d instanceof Date ? d : new Date(d);
+  return date.toLocaleDateString('fr-FR');
+}
+
+// Décision finale de la RH sur une demande de congé : approbation ou refus, avec le
+// motif éventuellement saisi par l'admin au moment de la décision.
+async function sendCongeDecisionEmail(toEmail, { typeConge, dateDebut, dateFin, decision, motif }) {
+  const approuvee = decision === 'approuvee';
+  await transporter.sendMail({
+    from: `"RH Université de Mahajanga" <${process.env.GMAIL_USER}>`,
+    to: toEmail,
+    subject: approuvee ? 'Votre demande de congé a été approuvée' : 'Votre demande de congé a été refusée',
+    html: `
+      <p>Bonjour,</p>
+      <p>Votre demande de "${typeConge}" du ${formatDateFr(dateDebut)} au ${formatDateFr(dateFin)} a été <strong>${approuvee ? 'approuvée' : 'refusée'}</strong> par les Ressources Humaines.</p>
+      ${motif ? `<p>Motif communiqué par les Ressources Humaines : ${motif}</p>` : ''}
+      <p>Vous pouvez consulter le détail sur votre espace : <a href="${frontendUrl()}/conges">${frontendUrl()}/conges</a></p>
+    `,
+  });
+}
+
 // Message libre envoyé par un Superadmin à une personne précise (ex. avant de
 // supprimer son compte, ou pour l'avertir que son compte vient d'être créé/validé) —
 // sujet et corps saisis dans l'interface, pas un modèle figé comme les autres emails.
@@ -116,5 +139,5 @@ async function sendCustomMessage(toEmail, subject, message) {
 
 module.exports = {
   sendInvitationEmail, sendAccountConfirmedEmail, sendOtpEmail, sendRegistrationLinkEmail, sendPasswordResetEmail,
-  sendCustomMessage, sendAccountRestoredEmail,
+  sendCustomMessage, sendAccountRestoredEmail, sendCongeDecisionEmail,
 };

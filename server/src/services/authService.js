@@ -58,6 +58,7 @@ async function notifierSuperadminBruteForce(user) {
       title: 'Tentatives de connexion suspectes',
       message: `${SEUIL_TENTATIVES} tentatives de connexion échouées coup sur coup sur le compte ${nomComplet || user.email} (${user.email}). Le compte est temporairement bloqué.`,
       type: 'info',
+      lien: '/superadmin/comptes',
     });
   }
 }

@@ -75,7 +75,21 @@ async function updatePersonnel(id, data, updatedBy) {
     }
   }
 
+  if (Array.isArray(data.roles) && data.roles.length > 1) {
+    throw new Error('Un personnel ne peut pas être à la fois PE et PAT');
+  }
+
   await corbeilleRepository.add('personnel_modifie', existing, updatedBy);
+
+  // Passage au rôle PE (conversion PAT -> PE, ou première affectation) : même règle
+  // qu'à la création, la catégorie professionnelle est forcée à CAT8. On ne force
+  // rien si la fiche était déjà PE (pour ne pas écraser une catégorie déjà saisie).
+  let categorieId = data.categorieId ?? existing.categorie_id;
+  const devientPe = Array.isArray(data.roles) && data.roles.includes('PE') && existing.role !== 'PE';
+  if (devientPe) {
+    const cat8 = await categorieRepository.findByCode('CAT8');
+    if (cat8) categorieId = cat8.id;
+  }
 
   // Si la fiche est éditée via la grille (resolveFromGrille), l'indice vient de la
   // grille réglementaire et devient la référence ; sinon comportement inchangé
@@ -121,7 +135,7 @@ async function updatePersonnel(id, data, updatedBy) {
     contratPermanent: data.contratPermanent ?? existing.contrat_permanent,
     classe, echelon, indice, indiceNum, indiceSource, ligneGrilleActuelleId,
     chapitreIb: data.chapitreIb ?? existing.chapitre_ib,
-    categorieId: data.categorieId ?? existing.categorie_id,
+    categorieId,
   });
 
   await organisationRepository.syncResponsable(id, existing.fonction, updated.service, updated.direction);
@@ -129,8 +143,11 @@ async function updatePersonnel(id, data, updatedBy) {
   // Rôles PE/PAT et informations PE optionnels dans cette mise à jour : absents,
   // le rôle et les infos PE existants restent inchangés (comportement historique).
   if (Array.isArray(data.roles)) {
-    if (data.roles.length > 1) throw new Error('Un personnel ne peut pas être à la fois PE et PAT');
     const roles = await personnelRepository.setRoles(id, data.roles);
+    // setRoles vient de réécrire personnel.role directement en base (hors de `updated`,
+    // déjà chargé avant) : on le reflète ici pour que l'appelant ne reçoive pas un rôle
+    // périmé dans la réponse.
+    updated.role = roles[0] || null;
     if (roles.includes('PE') && data.peInfos) {
       await personnelRepository.upsertPeInfos(id, data.peInfos);
     } else if (!roles.includes('PE')) {
@@ -140,7 +157,14 @@ async function updatePersonnel(id, data, updatedBy) {
     await personnelRepository.upsertPeInfos(id, data.peInfos);
   }
 
-  await activityLogRepository.create(updatedBy, 'personnel_modifie_par_rh', `Fiche personnel #${id} modifiée par le RH`);
+  if (Array.isArray(data.roles) && data.roles[0] && data.roles[0] !== existing.role) {
+    await activityLogRepository.create(
+      updatedBy, 'personnel_role_converti',
+      `Fiche personnel #${id} (${data.matricule || existing.matricule}) convertie de ${existing.role || '—'} à ${data.roles[0]}`
+    );
+  } else {
+    await activityLogRepository.create(updatedBy, 'personnel_modifie_par_rh', `Fiche personnel #${id} modifiée par le RH`);
+  }
 
   return updated;
 }

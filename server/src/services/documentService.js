@@ -99,6 +99,7 @@ async function demanderDocument(userId, typeDocument, motif) {
       title: 'Nouvelle demande de document à vérifier',
       message: `${user.prenom} ${user.nom} demande un document : ${typeDocument}.`,
       type: 'info',
+      lien: destinataire.role?.startsWith('SECRETAIRE_') ? '/secretariat/documents' : '/admin/demandes-documents',
     });
   }
 
@@ -145,6 +146,7 @@ async function reviewDemandeSecretariat(demandeId, decision, secretaireUserId, s
         title: 'Demande de document renvoyée par le secrétariat',
         message: `Votre demande de "${demande.type_document}" a été renvoyée par le secrétariat${avis ? ` : ${avis}` : ''}.`,
         type: 'info',
+        lien: '/mes-documents',
       });
     }
   } else {
@@ -156,6 +158,7 @@ async function reviewDemandeSecretariat(demandeId, decision, secretaireUserId, s
         title: 'Nouvelle demande de document',
         message: `Une demande de "${demande.type_document}" a été vérifiée par le secrétariat.`,
         type: 'info',
+        lien: '/admin/demandes-documents',
       });
     }
   }
@@ -194,6 +197,7 @@ async function traiterDemande(demandeId, donnees, traitePar) {
       title: 'Document prêt',
       message: `Votre demande de "${demande.type_document}" a été traitée, le document est disponible.`,
       type: 'info',
+      lien: '/mes-documents',
     });
   }
 
@@ -219,6 +223,7 @@ async function refuserDemande(demandeId, traitePar) {
       title: 'Demande de document refusée',
       message: `Votre demande de "${demande.type_document}" a été refusée.`,
       type: 'info',
+      lien: '/mes-documents',
     });
   }
 

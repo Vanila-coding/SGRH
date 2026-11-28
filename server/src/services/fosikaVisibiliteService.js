@@ -1,8 +1,13 @@
 const siteSettingsRepository = require('../repositories/siteSettingsRepository');
 
-// Convention du projet pour un compte de démonstration jetable (voir seed_dev.sql).
+// Domaines reconnus comme compte de démonstration jetable : @example.test est la
+// convention du projet (voir seed_dev.sql) ; @yopmail.com est accepté en plus pour
+// les comptes de démo créés à la main avec une vraie adresse jetable.
+const DOMAINES_DEMO = ['@example.test', '@yopmail.com'];
+
 function estCompteDemo(email) {
-  return (email || '').includes('@example.test');
+  const e = (email || '').toLowerCase();
+  return DOMAINES_DEMO.some((domaine) => e.includes(domaine));
 }
 
 async function estCoupee() {

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Bell, CheckCheck } from 'lucide-react';
+import { Bell, CheckCheck, ChevronRight } from 'lucide-react';
 import { getMyNotifications, markNotificationAsRead, markAllNotificationsAsRead } from '../../services/notificationApi';
 import { Link, useNavigate } from 'react-router-dom';
 import { traduire } from '../../i18n';
@@ -76,12 +76,18 @@ export default function NotificationBell() {
             <button
               key={n.id}
               onClick={() => handleItemClick(n)}
-              className={`w-full text-left p-3 border-b border-slate-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 ${
+              className={`w-full flex items-start justify-between gap-2 text-left p-3 border-b border-slate-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 ${
                 n.is_read ? 'opacity-60' : ''
               }`}
             >
-              <p className="text-sm font-medium text-navy dark:text-gray-100">{n.title}</p>
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{n.message}</p>
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-navy dark:text-gray-100">{n.title}</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{n.message}</p>
+                {n.lien && (
+                  <p className="text-xs text-navy dark:text-gold font-medium mt-1">{traduire('Voir la demande')}</p>
+                )}
+              </div>
+              {n.lien && <ChevronRight size={16} className="shrink-0 mt-0.5 text-gray-400" aria-hidden="true" />}
             </button>
           ))}
           <Link

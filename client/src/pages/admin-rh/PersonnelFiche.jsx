@@ -2,14 +2,15 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   ArrowLeft, Pencil, UserRound, TrendingUp, FileText, Hash, Briefcase,
-  Building2, CalendarClock,
+  Building2, CalendarClock, Repeat,
 } from 'lucide-react';
 import PageHeader from '../../components/PageHeader';
 import ModifierEmployeModal from '../../components/ModifierEmployeModal';
 import { Field, InfosDossier, ParcoursCard, SyntheseDossier } from '../../components/dossier/DossierBlocs';
 import { present, roleLabels, seniority } from '../../utils/dossier';
 import { usePermissions } from '../../context/PermissionContext';
-import { getPersonnel } from '../../services/personnelApi';
+import { ConfirmDialog } from '../../components/ui';
+import { getPersonnel, updatePersonnel } from '../../services/personnelApi';
 import { getCarriere } from '../../services/carriereApi';
 import { getSituationsForPersonnel } from '../../services/situationAdministrativeApi';
 import { getHistoriquePersonnel } from '../../services/contratApi';
@@ -47,6 +48,8 @@ export default function PersonnelFiche() {
   const [error, setError] = useState('');
   const [editing, setEditing] = useState(false);
   const [onglet, setOnglet] = useState('apercu');
+  const [showConvertModal, setShowConvertModal] = useState(false);
+  const [converting, setConverting] = useState(false);
 
   const load = useCallback(() => {
     let active = true;
@@ -119,6 +122,18 @@ export default function PersonnelFiche() {
   const liens = { carriere: '/admin/carriere', conges: '/admin/conges', contrats: `/admin/contrats?personnel=${personnel.id}` };
   const roles = personnel.roles?.length > 0 ? personnel.roles : (personnel.role ? [personnel.role] : []);
   const typePersonnelLabel = roles.map((r) => roleLabels[r] || r).join(' + ') || null;
+  const autreRole = roles.includes('PE') ? 'PAT' : (roles.includes('PAT') ? 'PE' : null);
+
+  async function convertirRole() {
+    setConverting(true);
+    try {
+      await updatePersonnel(personnel.id, { roles: [autreRole] });
+      setShowConvertModal(false);
+      load();
+    } finally {
+      setConverting(false);
+    }
+  }
 
   return (
     <div className="mx-auto max-w-[1600px] space-y-6 pb-2">
@@ -163,6 +178,15 @@ export default function PersonnelFiche() {
             )}
             {retour}
           </div>
+          {can('create_personnel') && autreRole && (
+            <button
+              type="button"
+              onClick={() => setShowConvertModal(true)}
+              className="inline-flex w-full items-center justify-center gap-1 rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium text-navy hover:bg-gray-50 dark:border-gray-600 dark:text-gray-100 dark:hover:bg-gray-700"
+            >
+              <Repeat size={16} aria-hidden="true" /> {traduire(`Convertir en ${autreRole}`)}
+            </button>
+          )}
 
           <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-800">
             <h3 className="mb-4 text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-gray-500">{traduire('Informations clés')}</h3>
@@ -216,6 +240,21 @@ export default function PersonnelFiche() {
           onSuccess={() => { setEditing(false); load(); }}
         />
       )}
+
+      <ConfirmDialog
+        open={showConvertModal}
+        title={traduire(`Convertir cette fiche en ${autreRole} ?`)}
+        message={traduire(
+          autreRole === 'PE'
+            ? 'La fiche garde son matricule, son nom et ses informations de base. Poste, direction et service ne seront plus affichés. La catégorie professionnelle sera automatiquement réglée sur CAT8.'
+            : 'La fiche garde son matricule, son nom et ses informations de base. Les informations enseignant (établissement, corps, diplôme, spécialité) seront retirées.'
+        )}
+        confirmLabel={traduire('Convertir')}
+        cancelLabel={traduire('Annuler')}
+        loading={converting}
+        onConfirm={convertirRole}
+        onCancel={() => setShowConvertModal(false)}
+      />
     </div>
   );
 }

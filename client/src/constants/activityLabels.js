@@ -40,6 +40,7 @@ export const ACTION_LABELS = {
   personnel_importe: { label: traduire('Personnel importé'), color: 'bg-blue-50 text-blue-600' },
   personnel_infos_modifiees: { label: traduire('Informations personnelles modifiées'), color: 'bg-blue-50 text-blue-600' },
   personnel_modifie_par_rh: { label: traduire('Fiche modifiée par la RH'), color: 'bg-blue-50 text-blue-600' },
+  personnel_role_converti: { label: traduire('Rôle PE/PAT converti'), color: 'bg-blue-50 text-blue-600' },
   mot_de_passe_modifie: { label: traduire('Mot de passe modifié'), color: 'bg-gray-100 text-gray-600' },
   mot_de_passe_reinitialise: { label: traduire('Mot de passe réinitialisé'), color: 'bg-gray-100 text-gray-600' },
   apparence_modifiee: { label: traduire('Apparence modifiée'), color: 'bg-gray-100 text-gray-600' },
@@ -69,6 +70,6 @@ export const PERSONNEL_ACTION_TYPES = new Set([
   'situation_administrative', 'situation_administrative_modifiee', 'situation_administrative_supprimee',
   'contrat_importe', 'contrat_document_ajoute', 'contrat_decision', 'contrat_renouvele',
   'document_demande', 'document_demande_traitee', 'document_demande_refusee', 'document_genere',
-  'personnel_cree', 'personnel_importe', 'personnel_infos_modifiees', 'personnel_modifie_par_rh',
+  'personnel_cree', 'personnel_importe', 'personnel_infos_modifiees', 'personnel_modifie_par_rh', 'personnel_role_converti',
   'reclamation_deposee',
 ]);

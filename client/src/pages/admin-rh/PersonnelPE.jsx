@@ -15,8 +15,13 @@ import { usePermissions } from '../../context/PermissionContext';
 import { useSiteSettings } from '../../context/SiteSettingsContext';
 import { traduire } from '../../i18n';
 
-// Compte factice créé pour une démonstration (convention du projet : email @example.test).
-const estCompteDemo = (p) => (p.email || '').includes('@example.test');
+// Compte factice créé pour une démonstration : @example.test est la convention du
+// projet, @yopmail.com est accepté en plus pour les comptes de démo créés à la main.
+const DOMAINES_DEMO = ['@example.test', '@yopmail.com'];
+const estCompteDemo = (p) => {
+  const email = (p.email || '').toLowerCase();
+  return DOMAINES_DEMO.some((domaine) => email.includes(domaine));
+};
 
 const COLUMNS = [
   { key: 'nom', label: traduire('Nom') },
